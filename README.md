@@ -9,7 +9,7 @@ Three production-grade AI tools built independently using Claude Code, designed 
 ### 1. Portfolio KPI Dashboard
 **`/dashboard/index.html`**
 
-A live, browser-based portfolio monitoring dashboard showing KPIs across 5 portfolio companies. No backend, no install — open the file and it works.
+A live, browser-based portfolio monitoring dashboard showing KPIs across 5 portfolio companies. No backend, no install: open the file and it works.
 
 **Shows:** Total portfolio EV, aggregate revenue, EBITDA margins, YoY growth vs budget, sector composition, company-level detail table with status flags.
 
@@ -71,7 +71,7 @@ python market_intelligence_agent.py --verticals saas cleantech
 python market_intelligence_agent.py --output todays_digest.html
 ```
 
-**What you get:** An HTML file — open in browser. Shows per-vertical sentiment, signal items (funding/M&A/regulatory/competitive/macro), key themes, and a one-liner summary per vertical.
+**What you get:** An HTML file: open in browser. Shows per-vertical sentiment, signal items (funding/M&A/regulatory/competitive/macro), key themes, and a one-liner summary per vertical.
 
 **Get an Anthropic API key:** console.anthropic.com → API Keys → Create Key (pay-as-you-go, ~$0.01 per run)
 
@@ -81,12 +81,12 @@ python market_intelligence_agent.py --output todays_digest.html
 
 All three tools were built using an agentic workflow with **Claude Code**:
 
-1. I described what I wanted in plain English — the data model, the output format, the logic
+1. I described what I wanted in plain English: the data model, the output format, the logic
 2. Claude Code generated the code scaffolding
 3. I iterated on design, edge cases, and output formatting through natural language prompts
 4. Final polish and structure done in the repo directly
 
-The workflow is the point: an analyst can now describe a portfolio monitoring problem in plain English and have a working tool within hours — not weeks of waiting for an engineering sprint.
+The workflow is the point: an analyst can now describe a portfolio monitoring problem in plain English and have a working tool within hours: not weeks of waiting for an engineering sprint.
 
 ---
 
