@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Monitor · AR Capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    /* ── DESIGN SYSTEM ────────────────────────────────────── */
+    :root {
+      --bg:        #0a0c10;
+      --bg2:       #11141b;
+      --bg3:       #181c26;
+      --border:    #1e2433;
+      --border2:   #252c3d;
+      --accent:    #00e5a0;
+      --accent2:   #0099ff;
+      --warn:      #ff6b35;
+      --text:      #e8edf5;
+      --muted:     #6b7591;
+      --muted2:    #8892aa;
+      --mono:      'IBM Plex Mono', monospace;
+      --sans:      'IBM Plex Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ─────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ────────────────────────────────────────────── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,12,16,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      border: 1.5px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── MAIN LAYOUT ───────────────────────────────────────── */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 32px 64px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-title {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .page-heading {
+      font-size: 26px;
+      font-weight: 300;
+      color: var(--text);
+      margin-bottom: 32px;
+      letter-spacing: -0.02em;
+    }
+
+    .page-heading span { color: var(--accent); font-weight: 500; }
+
+    /* ── KPI CARDS ─────────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 32px;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .kpi-card {
+      background: var(--bg2);
+      padding: 20px 24px;
+      transition: background 0.2s;
+    }
+
+    .kpi-card:hover { background: var(--bg3); }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-delta {
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .kpi-delta.pos { color: var(--accent); }
+    .kpi-delta.neg { color: var(--warn); }
+    .kpi-delta.neu { color: var(--muted2); }
+
+    /* ── CHART GRID ────────────────────────────────────────── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+      animation: fadeUp 0.4s 0.1s ease both;
+    }
+
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.4s 0.15s ease both;
+    }
+
+    .panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted2);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .panel-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      padding: 2px 8px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 200px;
+    }
+
+    /* ── TABLE ─────────────────────────────────────────────── */
+    .table-panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      animation: fadeUp 0.4s 0.2s ease both;
+    }
+
+    .table-header-bar {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    thead th {
+      padding: 10px 16px;
+      text-align: right;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    thead th:first-child { text-align: left; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg3); }
+
+    tbody td {
+      padding: 14px 16px;
+      text-align: right;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tbody td:first-child { text-align: left; }
+
+    .co-name {
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--text);
+      display: block;
+    }
+
+    .co-sector {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 1px;
+      display: block;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .badge-green { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.25); }
+    .badge-amber { background: rgba(255,170,0,0.1); color: #ffaa00; border: 1px solid rgba(255,170,0,0.25); }
+    .badge-red   { background: rgba(255,107,53,0.1); color: var(--warn); border: 1px solid rgba(255,107,53,0.25); }
+
+    .pos { color: var(--accent); }
+    .neg { color: var(--warn); }
+    .neu { color: var(--muted2); }
+
+    /* ── MINI SPARKLINE ────────────────────────────────────── */
+    .sparkline { display: inline-block; vertical-align: middle; }
+
+    /* ── FOOTER ────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── DONUT LEGEND ──────────────────────────────────────── */
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: center;
+      padding-left: 16px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted2);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 1px;
+      flex-shrink: 0;
+    }
+
+    .legend-pct {
+      margin-left: auto;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      height: 200px;
+    }
+
+    .donut-chart-area { width: 160px; flex-shrink: 0; position: relative; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">AR</div>
+    AR CAPITAL · PORTFOLIO MONITOR
+  </div>
+  <div class="header-right">
+    <span><span class="live-dot"></span>LIVE</span>
+    <span id="clock"></span>
+    <span>Q1 2025 · 5 ASSETS</span>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <div class="page-title">Portfolio Overview</div>
+  <div class="page-heading">Active <span>Portfolio Companies</span></div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Portfolio EV</div>
+      <div class="kpi-value">£1.93b</div>
+      <div class="kpi-delta pos">↑ 11.4% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Aggregate Revenue</div>
+      <div class="kpi-value">£310m</div>
+      <div class="kpi-delta pos">↑ 18.2% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg EBITDA Margin</div>
+      <div class="kpi-value">31.4%</div>
+      <div class="kpi-delta pos">↑ 2.1pp YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg EV / EBITDA</div>
+      <div class="kpi-value">18.2×</div>
+      <div class="kpi-delta neu">— in line</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Assets On-Track</div>
+      <div class="kpi-value">4 / 5</div>
+      <div class="kpi-delta neg">↓ 1 flagged</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Revenue by Company (£m)</span>
+        <span class="panel-badge">FY 2024</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">EBITDA Margin Trend (%)</span>
+        <span class="panel-badge">4-Quarter Rolling</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="marginChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="chart-grid-3">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">YoY Revenue Growth (%)</span>
+        <span class="panel-badge">vs. Budget</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Portfolio by Sector</span>
+        <span class="panel-badge">EV Weight</span>
+      </div>
+      <div class="donut-wrap">
+        <div class="donut-chart-area">
+          <canvas id="donutChart"></canvas>
+        </div>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-panel">
+    <div class="table-header-bar">
+      <span class="panel-title">Portfolio Company Detail</span>
+      <span class="panel-badge">All figures £m unless stated</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>EV (£m)</th>
+          <th>Revenue</th>
+          <th>EBITDA</th>
+          <th>Margin %</th>
+          <th>YoY Growth</th>
+          <th>Net Debt</th>
+          <th>EV/EBITDA</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  <span>AR CAPITAL · PORTFOLIO ANALYTICS PLATFORM · BUILT WITH CLAUDE CODE + CURSOR</span>
+  <span>Data refreshed: <span id="refreshTime"></span> · Confidential</span>
+</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const companies = [
+  {
+    name: 'CloudShield Security',
+    sector: 'Cloud Security SaaS',
+    ev: 350, revenue: 112, ebitda: 38, growth: 24.3, netDebt: 45,
+    status: 'on-track',
+    marginHistory: [28.1, 30.4, 32.5, 33.9],
+    growthActual: 24.3, growthBudget: 22.0,
+  },
+  {
+    name: 'DataEdge Centres',
+    sector: 'Edge Data Infrastructure',
+    ev: 980, revenue: 74, ebitda: 28, growth: 12.1, netDebt: 310,
+    status: 'on-track',
+    marginHistory: [34.2, 35.8, 37.0, 37.8],
+    growthActual: 12.1, growthBudget: 15.0,
+  },
+  {
+    name: 'EduPath Learning',
+    sector: 'B2B e-Learning SaaS',
+    ev: 450, revenue: 68, ebitda: 22, growth: 18.7, netDebt: 60,
+    status: 'watch',
+    marginHistory: [29.4, 30.1, 29.8, 32.4],
+    growthActual: 18.7, growthBudget: 20.0,
+  },
+  {
+    name: 'UtilityPro',
+    sector: 'B2B Utilities Tech',
+    ev: 52, revenue: 28, ebitda: 10, growth: 8.4, netDebt: 8,
+    status: 'on-track',
+    marginHistory: [32.0, 33.5, 34.8, 35.7],
+    growthActual: 8.4, growthBudget: 8.0,
+  },
+  {
+    name: 'LeadGen360',
+    sector: 'Enrollment Mgmt SaaS',
+    ev: 100, revenue: 28, ebitda: 8, growth: 31.2, netDebt: 12,
+    status: 'on-track',
+    marginHistory: [22.0, 24.5, 25.8, 28.6],
+    growthActual: 31.2, growthBudget: 28.0,
+  },
+];
+
+const QUARTERS = ['Q1 2024', 'Q2 2024', 'Q3 2024', 'Q4 2024'];
+const COLORS   = ['#00e5a0', '#0099ff', '#ff6b35', '#ffaa00', '#a78bfa'];
+const COLORS_DIM = ['rgba(0,229,160,0.15)', 'rgba(0,153,255,0.15)', 'rgba(255,107,53,0.15)', 'rgba(255,170,0,0.15)', 'rgba(167,139,250,0.15)'];
+
+Chart.defaults.color = '#6b7591';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const baseOpts = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor: '#181c26',
+    borderColor: '#1e2433',
+    borderWidth: 1,
+    titleColor: '#6b7591',
+    bodyColor: '#e8edf5',
+    padding: 10,
+    cornerRadius: 0,
+  }},
+};
+
+// ── REVENUE BAR CHART ─────────────────────────────────────────
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: companies.map(c => c.name.split(' ')[0]),
+    datasets: [{
+      data: companies.map(c => c.revenue),
+      backgroundColor: COLORS_DIM,
+      borderColor: COLORS,
+      borderWidth: 1.5,
+    }],
+  },
+  options: {
+    ...baseOpts,
+    scales: {
+      x: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591' } },
+      y: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591', callback: v => '£' + v + 'm' }, border: { display: false } },
+    },
+  },
+});
+
+// ── MARGIN LINE CHART ─────────────────────────────────────────
+new Chart(document.getElementById('marginChart'), {
+  type: 'line',
+  data: {
+    labels: QUARTERS,
+    datasets: companies.map((c, i) => ({
+      label: c.name.split(' ')[0],
+      data: c.marginHistory,
+      borderColor: COLORS[i],
+      backgroundColor: 'transparent',
+      borderWidth: 1.5,
+      pointRadius: 3,
+      pointBackgroundColor: COLORS[i],
+      tension: 0.3,
+    })),
+  },
+  options: {
+    ...baseOpts,
+    plugins: { ...baseOpts.plugins, legend: { display: true, position: 'bottom', labels: { color: '#6b7591', boxWidth: 8, boxHeight: 8, padding: 12, font: { size: 10 } } } },
+    scales: {
+      x: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591' } },
+      y: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591', callback: v => v + '%' }, border: { display: false } },
+    },
+  },
+});
+
+// ── GROWTH GROUPED BAR ─────────────────────────────────────────
+new Chart(document.getElementById('growthChart'), {
+  type: 'bar',
+  data: {
+    labels: companies.map(c => c.name.split(' ')[0]),
+    datasets: [
+      { label: 'Actual', data: companies.map(c => c.growthActual), backgroundColor: 'rgba(0,229,160,0.2)', borderColor: '#00e5a0', borderWidth: 1.5 },
+      { label: 'Budget', data: companies.map(c => c.growthBudget), backgroundColor: 'rgba(107,117,145,0.15)', borderColor: '#6b7591', borderWidth: 1.5, borderDash: [3, 3] },
+    ],
+  },
+  options: {
+    ...baseOpts,
+    plugins: { ...baseOpts.plugins, legend: { display: true, position: 'bottom', labels: { color: '#6b7591', boxWidth: 8, boxHeight: 8, padding: 12, font: { size: 10 } } } },
+    scales: {
+      x: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591' } },
+      y: { grid: { color: '#1e2433', lineWidth: 0.5 }, ticks: { color: '#6b7591', callback: v => v + '%' }, border: { display: false } },
+    },
+  },
+});
+
+// ── DONUT CHART ───────────────────────────────────────────────
+const totalEv = companies.reduce((s, c) => s + c.ev, 0);
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: companies.map(c => c.name.split(' ')[0]),
+    datasets: [{ data: companies.map(c => c.ev), backgroundColor: COLORS, borderWidth: 0, hoverOffset: 4 }],
+  },
+  options: {
+    ...baseOpts,
+    cutout: '68%',
+    plugins: { ...baseOpts.plugins, legend: { display: false } },
+  },
+});
+
+// Donut legend
+const legend = document.getElementById('donutLegend');
+companies.forEach((c, i) => {
+  const pct = ((c.ev / totalEv) * 100).toFixed(0);
+  legend.innerHTML += `<div class="legend-item">
+    <div class="legend-dot" style="background:${COLORS[i]}"></div>
+    <span>${c.name.split(' ')[0]}</span>
+    <span class="legend-pct">${pct}%</span>
+  </div>`;
+});
+
+// ── TABLE ─────────────────────────────────────────────────────
+const tbody = document.getElementById('tableBody');
+companies.forEach((c, i) => {
+  const margin = ((c.ebitda / c.revenue) * 100).toFixed(1);
+  const multiple = (c.ev / c.ebitda).toFixed(1);
+  const statusBadge = {
+    'on-track': '<span class="badge badge-green">ON TRACK</span>',
+    'watch':    '<span class="badge badge-amber">WATCH</span>',
+    'flag':     '<span class="badge badge-red">FLAG</span>',
+  }[c.status];
+
+  const growthClass = c.growthActual >= c.growthBudget ? 'pos' : 'neg';
+  const growthArrow = c.growthActual >= c.growthBudget ? '↑' : '↓';
+
+  tbody.innerHTML += `<tr>
+    <td>
+      <span class="co-name">${c.name}</span>
+      <span class="co-sector">${c.sector}</span>
+    </td>
+    <td>${c.ev.toLocaleString()}</td>
+    <td>${c.revenue}</td>
+    <td>${c.ebitda}</td>
+    <td>${margin}%</td>
+    <td class="${growthClass}">${growthArrow} ${c.growthActual}%</td>
+    <td>${c.netDebt}</td>
+    <td>${multiple}×</td>
+    <td>${statusBadge}</td>
+  </tr>`;
+});
+
+// ── CLOCK ─────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('clock').textContent = t + ' GMT';
+  document.getElementById('refreshTime').textContent = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + t;
+}
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
